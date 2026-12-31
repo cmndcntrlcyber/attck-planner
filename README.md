@@ -1,228 +1,260 @@
-# **ATT&CK Planner**
+# ATT&CK Planner
 
----
+Full-stack MITRE ATT&CK technique planner and kill chain builder. Search, filter, and assemble techniques into operation kill chains, then generate AI-powered red team test plans.
 
-## **Project Overview**
-The **ATT&CK Planner** is a web-based tool built using **Streamlit**, which utilizes the **MITRE ATT&CK framework** and **Ollama API** to generate adversary emulation plans based on a selected threat actor and desired impact. 
+Built on Cloudflare Workers + D1 for zero-infrastructure deployment.
 
-The application fetches known attack techniques for specific threat actors and uses the Ollama AI model to generate detailed emulation strategies and mitigation recommendations.
+## Features
 
----
+- **Technique Catalog** — Search and filter the full ATT&CK Enterprise matrix by tactic, platform, and keyword
+- **Threat Group Catalog** — Browse ATT&CK groups, register unknown actors on the fly
+- **Kill Chain Builder** — Drag-and-drop techniques into an ordered attack sequence
+- **Collections** — Save and load reusable technique sets
+- **OPSEC Constraints** — Define constraints (no PowerShell, avoid LSASS, etc.) that shape AI output
+- **AI Test Plan Generation** — Generate detailed red team test plans using Claude, GPT, or local Ollama models
+- **Threat Intelligence** — Tavily-powered research for real-time threat actor intelligence
+- **ATT&CK Navigator** — Export kill chains as Navigator layer files
+- **Operation Mapping** — Save kill chains to named operations with status tracking
+- **STIX Import** — Import the full ATT&CK Enterprise dataset from STIX bundles
 
-## **Features**
-- **Threat Actor Lookup:** Retrieve known MITRE ATT&CK techniques used by a specified adversary.
-- **Impact Selection:** Choose a desired impact (e.g., Data Exfiltration, Credential Theft, System Disruption).
-- **AI-Powered Plan Generation:** Leverage Ollama's Red Team Operator model to generate emulation plans.
-- **Real-Time Threat Intelligence:** Integrated with Tavily MCP for up-to-date threat intelligence and context enrichment.
-- **User-Friendly Interface:** Built with Streamlit for quick and easy interaction.
-- **Customizable API Parameters:** Modify model-specific settings to fine-tune responses.
+## Stack
 
----
-## Pull & Run the [docker image](https://hub.docker.com/r/cmndcntrl/threat-emulation-planner)
-```
-docker pull cmndcntrl/threat-emulation-planner:1.0
-docker run -d --gpus=all --add-host=host.docker.internal:host-gateway -p 8501:8501 --name threat-planner cmndcntrl/threat-emulation-planner:1.0
-```
----
-## **Project Structure**
-```
-├── app/
-│   ├── backend/
-│   │   ├── __init__.py
-│   │   ├── threat_lookup.py         # Fetch threat actor techniques from ATT&CK framework
-│   │   ├── ollama_integration.py    # Interact with Ollama API to generate plans
-│   │   ├── tavily_mcp.py            # Tavily MCP integration for threat intelligence
-│   │   ├── attck_gen.py             # Script generation using LangChain
-│   │   ├── get_tactics.py           # Extract tactics from techniques
-│   │
-│   ├── app.py                       # Streamlit application entry point
-│   ├── requirements.txt             # Python dependencies
-│   ├── Dockerfile                   # Docker configuration
-│
-├── test.py                          # Simple test script to verify API functionality
-├── .env.example                     # Example environment configuration
-├── .gitignore                       # Git ignore patterns
-├── README.md                        # Project documentation (this file)
-```
+| Layer | Technology |
+|---|---|
+| Frontend | React 18, Vite, TailwindCSS, Radix UI |
+| Backend | Hono (Cloudflare Workers) |
+| Database | Cloudflare D1 (SQLite at the edge) |
+| ORM | Drizzle |
+| AI Providers | Anthropic Claude, OpenAI, Ollama |
+| Threat Intel | Tavily Search API |
 
----
+## Prerequisites
 
-## **Prerequisites**
-Ensure the following software is installed before running the project:
+- [Node.js 18+](https://nodejs.org/)
+- [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/) — Cloudflare's CLI for Workers and D1
+- A [Cloudflare account](https://dash.cloudflare.com/sign-up) (free tier works) for production deployment
 
-- [Python 3.8+](https://www.python.org/downloads/)
-- [Docker](https://www.docker.com/get-started)
-- [Ollama](https://ollama.ai/)
-- Recommended: Virtual environment management (`venv` or `conda`)
+### Installing Wrangler
 
----
-
-## **Installation Steps**
-
-### **1. Clone the Repository**
-```bash
-git clone https://github.com/cmndcntrl/threat-emulation-planner.git
-cd threat-emulation-planner
-```
-
-### **2. Set Up a Virtual Environment**
-```bash
-python -m venv venv
-source venv/bin/activate    # For macOS/Linux
-venv\Scripts\activate       # For Windows
-```
-
-### **3. Install Dependencies**
-```bash
-pip install -r requirements.txt
-```
-
-### **4. Run the Streamlit App**
-```bash
-streamlit run app.py
-```
-
-Once running, open your browser and navigate to `http://localhost:8501`.
-
----
-
-## **Docker Deployment**
-To run the project using Docker, ensure Docker is installed and run:
+Wrangler is included as a dev dependency, so after `npm install` you can run it via `npx wrangler`. To install it globally instead:
 
 ```bash
-docker-compose up -d
+npm install -g wrangler
 ```
 
-This will start the application and Ollama API container.
-
----
-
-## **Configuration**
-
-### **Ollama API Setup**
-Ensure the Ollama container is running with port `11434` exposed:
+Then authenticate with your Cloudflare account (required for production deployment, not needed for local dev):
 
 ```bash
-docker run -d -p 11434:11434 ollama/ollama
+wrangler login
 ```
 
-Modify the **Ollama API URL** inside `backend/ollama_integration.py` if needed:
+This opens a browser window to authorize the CLI. Once complete, Wrangler can create D1 databases, deploy Workers, and manage secrets on your account.
 
-```python
-OLLAMA_API_URL = "http://localhost:11434/api/generate"
+## Local Development
+
+### 1. Install dependencies
+
+```bash
+npm install
 ```
 
-### **Tavily MCP Setup**
-
-The application now integrates with Tavily MCP to provide real-time threat intelligence and context enrichment during plan generation.
-
-**Step 1: Get Tavily API Key**
-1. Visit [https://tavily.com](https://tavily.com)
-2. Sign up for a free account
-3. Generate an API key from your dashboard
-
-**Step 2: Configure Environment Variables**
-
-Copy the example environment file and add your credentials:
+### 2. Configure environment variables
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` and add your configuration:
+Edit `.env` with your API keys:
 
-```
-# Ollama Configuration
-OLLAMA_API_URL=http://localhost:11434/api/generate
-USERNAME=your_username
-API_KEY=your_api_key
-MODEL_NAME=red-team-dev
+| Variable | Required | Description |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | At least one AI key | Anthropic Claude API key for test plan generation |
+| `OPENAI_API_KEY` | At least one AI key | OpenAI API key (alternative to Anthropic) |
+| `OLLAMA_API_URL` | No | Ollama endpoint for local LLM inference (default: `http://localhost:11434`) |
+| `TAVILY_API_KEY` | No | [Tavily](https://tavily.com) API key for real-time threat intelligence enrichment |
 
-# Tavily MCP Configuration
-TAVILY_API_KEY=your_tavily_api_key_here
-ENABLE_TAVILY=true
-```
+Test plan generation requires at least one AI provider key. The app will use whichever is configured — Anthropic is preferred when multiple are set.
 
-**Step 3: Understanding Tavily Integration**
-
-When enabled, Tavily MCP will:
-- Search for recent threat intelligence about the specified threat actor
-- Gather real-world examples and case studies
-- Enrich the AI-generated plan with up-to-date security research
-- Include references from trusted sources (MITRE, Unit42, Mandiant, CrowdStrike, etc.)
-
-To disable Tavily integration, set `ENABLE_TAVILY=false` in your `.env` file.
-
----
-
-## **Usage**
-1. Open the web interface (`http://localhost:8501`).
-2. Enter a **threat actor name**, such as `APT29`.
-3. Choose the desired impact (e.g., "Data Exfiltration").
-4. Click "Generate Plan" to receive a comprehensive emulation plan.
-5. Review and download the generated plan.
-
----
-
-## **Testing the API**
-Use the `test.py` script to verify the Ollama API connection:
+### 3. Create the local D1 database
 
 ```bash
-python test.py
+npm run db:migrate:local
 ```
 
-Expected output (example):
+This applies the Drizzle-generated migration to a local D1 instance stored in `.wrangler/state/`.
+
+### 4. Start the dev servers
+
+```bash
+npm run dev
+```
+
+This runs two processes concurrently:
+- **Worker backend** at `http://localhost:8787` — Hono API with local D1
+- **Vite frontend** at `http://localhost:5173` — React app that proxies `/api/*` to the worker
+
+Open `http://localhost:5173` in your browser.
+
+### 5. Seed ATT&CK data
+
+With the worker running, open a second terminal:
+
+```bash
+npx tsx scripts/seed-attack-data.ts
+```
+
+This fetches the latest MITRE ATT&CK Enterprise STIX bundle (~15 MB) from GitHub and imports all tactics, techniques, groups, software, mitigations, data sources, campaigns, and relationships into D1. Takes about 30–60 seconds.
+
+## Production Deployment (Cloudflare)
+
+### 1. Create a D1 database
+
+```bash
+wrangler d1 create attck-planner-db
+```
+
+Copy the returned `database_id` and update `wrangler.toml`:
+
+```toml
+[[d1_databases]]
+binding = "DB"
+database_name = "attck-planner-db"
+database_id = "your-actual-database-id-here"
+```
+
+### 2. Apply migrations to production D1
+
+```bash
+npm run db:migrate:remote
+```
+
+### 3. Set secrets
+
+```bash
+wrangler secret put ANTHROPIC_API_KEY
+wrangler secret put TAVILY_API_KEY
+# Add any other provider keys as needed:
+# wrangler secret put OPENAI_API_KEY
+```
+
+### 4. Deploy the Worker (API backend)
+
+```bash
+npm run deploy
+```
+
+### 5. Build and deploy the frontend (Cloudflare Pages)
+
+```bash
+npm run build
+npm run deploy:pages
+```
+
+Configure your Pages project to point its API requests to the Worker URL, or use a custom domain with both on the same origin.
+
+### 6. Seed production data
+
+```bash
+API_BASE=https://your-worker.your-subdomain.workers.dev npx tsx scripts/seed-attack-data.ts
+```
+
+## Available Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start worker + frontend dev servers concurrently |
+| `npm run dev:worker` | Start only the Hono worker with local D1 |
+| `npm run dev:frontend` | Start only the Vite frontend dev server |
+| `npm run build` | Production build of the frontend |
+| `npm run build:worker` | Dry-run worker deploy (validates bundle) |
+| `npm run deploy` | Deploy the worker to Cloudflare |
+| `npm run deploy:pages` | Deploy built frontend to Cloudflare Pages |
+| `npm run db:generate` | Generate a new Drizzle migration from schema changes |
+| `npm run db:migrate:local` | Apply migrations to local D1 |
+| `npm run db:migrate:remote` | Apply migrations to production D1 |
+| `npm run db:studio` | Open Drizzle Studio GUI for the database |
+| `npm run seed` | Import ATT&CK Enterprise STIX data |
+| `npm run typecheck` | Run TypeScript type checking |
+| `npm run lint` | Run ESLint |
+
+## Project Structure
 
 ```
-Generated Emulation Plan:
-  - T1071 - Application Layer Protocol
-  - T1059 - Command and Scripting Interpreter
-  Mitigation strategies...
+attck-planner/
+├── worker/                  # Hono backend (Cloudflare Workers)
+│   ├── index.ts             # App entry, CORS, route mounting
+│   ├── db.ts                # Drizzle D1 connection helper
+│   ├── routes/
+│   │   └── attack.ts        # All ATT&CK API routes (19 endpoints)
+│   └── services/
+│       ├── stix-parser.ts   # STIX 2.1 bundle parser and DB importer
+│       ├── ai-client.ts     # Multi-provider AI client (Anthropic/OpenAI/Ollama)
+│       └── tavily-client.ts # Tavily threat intelligence search
+│
+├── client/                  # React frontend
+│   ├── index.html           # HTML entry point
+│   └── src/
+│       ├── main.tsx         # React root
+│       ├── App.tsx          # App shell with header
+│       ├── index.css        # Tailwind + dark theme variables
+│       ├── lib/utils.ts     # cn() utility
+│       └── components/
+│           ├── attack/
+│           │   └── PlannerTab.tsx   # Main planner interface
+│           └── ui/                  # Radix-based UI primitives
+│               ├── button.tsx
+│               ├── card.tsx
+│               ├── input.tsx
+│               ├── textarea.tsx
+│               ├── badge.tsx
+│               ├── label.tsx
+│               ├── select.tsx
+│               ├── dialog.tsx
+│               ├── progress.tsx
+│               └── toaster.tsx
+│
+├── shared/                  # Shared between worker and client
+│   ├── schema.ts            # Drizzle ORM schema (11 D1/SQLite tables)
+│   └── types/
+│       └── attack.ts        # Technique, Tactic, NavigatorTechnique types
+│
+├── migrations/              # Generated D1 migration SQL
+├── scripts/
+│   └── seed-attack-data.ts  # Fetch and import ATT&CK Enterprise data
+│
+├── wrangler.toml            # Cloudflare Workers + D1 configuration
+├── vite.config.ts           # Vite config with API proxy
+├── tailwind.config.ts       # Tailwind with shadcn/ui theme
+├── drizzle.config.ts        # Drizzle migration config
+├── tsconfig.json            # TypeScript config with path aliases
+└── package.json
 ```
 
----
+## API Endpoints
 
-## **Troubleshooting**
-1. **404 API Error:** 
-   - Ensure the Ollama container is running and port `11434` is correctly exposed.
-   - Run `docker ps` to verify container status.
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/health` | Health check |
+| `GET` | `/api/attack/stats` | ATT&CK database statistics |
+| `POST` | `/api/attack/import/json` | Import a STIX 2.1 bundle |
+| `GET` | `/api/attack/tactics` | List all tactics |
+| `GET` | `/api/attack/tactics/:id` | Get a specific tactic |
+| `GET` | `/api/attack/techniques` | List techniques (query: `subtechniques`, `hierarchical`) |
+| `GET` | `/api/attack/techniques/:id` | Get technique with parent/children |
+| `GET` | `/api/attack/groups` | List all threat groups |
+| `GET` | `/api/attack/groups/:id` | Get a specific group |
+| `GET` | `/api/attack/software` | List all software (malware + tools) |
+| `GET` | `/api/attack/mitigations` | List all mitigations |
+| `GET` | `/api/attack/data-sources` | List all data sources |
+| `GET` | `/api/attack/campaigns` | List all campaigns |
+| `GET` | `/api/attack/operations` | List operations |
+| `POST` | `/api/attack/operations` | Create a new operation |
+| `GET` | `/api/attack/operations/:id/coverage` | Get operation technique coverage |
+| `POST` | `/api/attack/operations/:id/techniques` | Map a technique to an operation |
+| `DELETE` | `/api/attack/operations/:id/techniques/:tid` | Remove a technique mapping |
+| `POST` | `/api/attack/generate-test-plan` | Start async AI test plan generation |
+| `GET` | `/api/attack/test-plan-status/:jobId` | Poll test plan generation status |
 
-2. **Slow Response Time:**
-   - Adjust API parameters such as `num_thread` and `num_gpu` in `backend/ollama_integration.py`.
+## License
 
-3. **Python Dependency Issues:**
-   - Delete `venv` and reinstall dependencies using `pip install -r requirements.txt`.
-
----
-
-## **Future Enhancements**
-- Download as MD or HTML
-- Expand TTPs
-- Post Emulation Plan to [ATT&CK Workbench](https://github.com/center-for-threat-informed-defense/attack-workbench-frontend) object
-- Generate payloads and commands per phase
-
----
-
-## **Contributing**
-Contributions are welcome! Please follow these steps:
-
-1. Fork the repository.
-2. Create a new branch: `git checkout -b feature-new-feature`.
-3. Commit changes: `git commit -m "Added new feature"`.
-4. Push to branch: `git push origin feature-new-feature`.
-5. Submit a pull request.
-
----
-
-## **License**
-This project is licensed under the [MIT License](LICENSE).
-
----
-
-## **Contact**
-For support or inquiries, reach out to:
-
-- Email: r.soreng@c3s.consulting
-- GitHub: [cmndcntrlcyber/threat-emulation-planner](https://github.com/cmndcntrlcyber/threat-emulation-planner)
-
----
+[MIT](LICENSE)
